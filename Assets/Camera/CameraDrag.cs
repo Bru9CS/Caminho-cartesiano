@@ -1,3 +1,4 @@
+using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -6,7 +7,9 @@ public class CameraDrag : MonoBehaviour
 {
     private Vector2 mouseDelta;
 
-    [SerializeField] private Camera cam;
+    [SerializeField] private CinemachineCamera cam;
+    [SerializeField] private int maxZoom;
+    [SerializeField] private float zoomIncrement;
     private float height;
     private float width;
 
@@ -18,8 +21,7 @@ public class CameraDrag : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        height = cam.orthographicSize*2f;
-        width = height * cam.aspect;
+        
     }
 
     // Update is called once per frame
@@ -28,6 +30,9 @@ public class CameraDrag : MonoBehaviour
         if (Mouse.current.rightButton.IsPressed())
         {
             currentMousePos = Mouse.current.position.ReadValue();
+
+            height = cam.Lens.OrthographicSize * 2f;
+            width = height * cam.Lens.Aspect;
 
             if (Mouse.current.rightButton.wasPressedThisFrame)
             {
@@ -42,5 +47,8 @@ public class CameraDrag : MonoBehaviour
 
             if (!collider.OverlapPoint(transform.position)) transform.position = collider.ClosestPoint(transform.position);
         }
+
+        if (Mouse.current.scroll.y.ReadValue() > 0 && cam.Lens.OrthographicSize>1) cam.Lens.OrthographicSize -= zoomIncrement;
+        if (Mouse.current.scroll.y.ReadValue() < 0 && cam.Lens.OrthographicSize<maxZoom) cam.Lens.OrthographicSize += zoomIncrement;
     }
 }
