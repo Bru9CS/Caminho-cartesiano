@@ -5,7 +5,6 @@ using UnityEngine.Rendering;
 public class CameraDrag : MonoBehaviour
 {
     private Vector2 mouseDelta;
-    private bool move = false;
 
     [SerializeField] private Camera cam;
     private float height;
@@ -35,7 +34,6 @@ public class CameraDrag : MonoBehaviour
                 lastMousePosition = currentMousePos;
             }
 
-            //mouseDelta = Mouse.current.delta.ReadValue();
             mouseDelta = currentMousePos - lastMousePosition;
             Vector3 moveVector = new Vector3(-mouseDelta.x * width / Screen.width, -mouseDelta.y * height / Screen.height, 0);
             transform.position += moveVector;
