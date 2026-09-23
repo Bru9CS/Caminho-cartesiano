@@ -1,6 +1,8 @@
 using UnityEngine;
 using TMPro;
 using System.Collections.Generic;
+using NUnit.Framework;
+using System.Globalization;
 
 [ExecuteAlways]
 public class PlanoScript : MonoBehaviour
@@ -19,6 +21,15 @@ public class PlanoScript : MonoBehaviour
 
     [SerializeField] private TMP_InputField inputField;
     [SerializeField] private float fieldOffset;
+
+    [SerializeField] private int graphPoints;
+    private LineRenderer lineRenderer;
+    private MeshCollider meshCollider;
+
+    private void Start()
+    {
+        lineRenderer = GetComponent<LineRenderer>();
+    }
 
     private void Update()
     {
@@ -61,7 +72,7 @@ public class PlanoScript : MonoBehaviour
         for (int i = activeCount; i < labelPool.Count; i++)
         {
             if (labelPool[i] != null)
-                labelPool[i].gameObject.SetActive(false);
+                DestroyImmediate(labelPool[i].gameObject);
         }
     }
 
@@ -75,6 +86,7 @@ public class PlanoScript : MonoBehaviour
         label.fontSize = fontSize;
         label.color = textColor;
         label.gameObject.SetActive(true);
+        label.sortingLayerID = SortingLayer.NameToID("Numeros");
 
         index++;
     }
@@ -98,8 +110,87 @@ public class PlanoScript : MonoBehaviour
         return labelPool[index];
     }
 
-    public void OnValueChange(string text)
+    public void OnValueChange(string func)
     {
-        Debug.Log(text);
+        func = func.Replace(" ", string.Empty).ToLower();
+        if(func.StartsWith("y="))
+        {
+            func = func.Remove(0, 2);
+
+            int totalPoints = (int)transform.localScale.x * graphPoints;
+            if(func != string.Empty)
+            {
+                lineRenderer.positionCount = totalPoints;
+                for(int i = 0; i < totalPoints; i++)
+                {
+                    float x = -transform.localScale.x/2+i*transform.localScale.x/(totalPoints-1);
+
+                    if(ExpressionEvaluator.Evaluate<float>(func.Replace("x", x.ToString(CultureInfo.InvariantCulture)), out float result))
+                    {
+                        lineRenderer.SetPosition(i, new Vector3(x, result) + transform.position);
+                    }
+                    else
+                    {
+                        lineRenderer.positionCount = 0;
+                        break;
+                    }
+                }
+                lineRenderer.Simplify(0.001f);
+            }
+            else
+            {
+                lineRenderer.positionCount = 0;
+            }
+
+            if(lineRenderer.positionCount == 0)
+            {
+                if(meshCollider != null) Destroy(meshCollider);
+            }
+            else
+            {
+                if (meshCollider == null) meshCollider = gameObject.AddComponent<MeshCollider>();
+
+                Mesh tmp = new Mesh();
+                lineRenderer.BakeMesh(tmp,Camera.main,false);
+            
+                Vector3[] vertices = tmp.vertices;
+                Vector3 escala = new Vector3(1f/transform.localScale.x, 1f/transform.localScale.y, 1);
+
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    vertices[i] = Vector3.Scale(vertices[i] - transform.position, escala);
+                }
+
+
+                //apaga triangulos que saem do plano
+                List<int> triangles = new List<int>(tmp.triangles);
+                for (int i = 0; i < triangles.Count; i += 3)
+                {
+                    for(int j = 0; j < 3; j++)
+                    {
+                        if(Mathf.Abs(vertices[triangles[j + i]].y) > 0.5+Mathf.Epsilon)
+                        {
+                            triangles.RemoveRange(i, 3);
+                            i -= 3;
+                            break;
+                        }
+                    }
+                }
+
+                if (triangles.Count == 0)
+                {
+                    Destroy(meshCollider);
+                }
+                else
+                {
+                    tmp.vertices = vertices;
+                    tmp.triangles = triangles.ToArray();
+                    tmp.RecalculateBounds();
+
+                    meshCollider.sharedMesh = tmp;
+                }
+            }
+        }
     }
+
 }

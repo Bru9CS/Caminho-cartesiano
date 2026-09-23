@@ -47,6 +47,9 @@ TagManager:
   - name: Numeros
     uniqueID: 1513043585
     locked: 0
+  - name: Funcao
+    uniqueID: 2607894895
+    locked: 0
   m_RenderingLayers:
   - Default
   m_MigratedRenderPipelines: []
