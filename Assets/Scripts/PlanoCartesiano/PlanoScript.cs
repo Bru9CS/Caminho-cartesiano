@@ -3,6 +3,8 @@ using TMPro;
 using System.Collections.Generic;
 using NUnit.Framework;
 using System.Globalization;
+using System;
+using System.Reflection.Metadata.Ecma335;
 
 [ExecuteAlways]
 public class PlanoScript : MonoBehaviour
@@ -24,11 +26,12 @@ public class PlanoScript : MonoBehaviour
 
     [SerializeField] private int graphPoints;
     private LineRenderer lineRenderer;
-    private MeshCollider meshCollider;
+    private PolygonCollider2D polyCollider;
 
     private void Start()
     {
         lineRenderer = GetComponent<LineRenderer>();
+        polyCollider = GetComponent<PolygonCollider2D>();
     }
 
     private void Update()
@@ -132,10 +135,9 @@ public class PlanoScript : MonoBehaviour
                     else
                     {
                         lineRenderer.positionCount = 0;
-                        break;
+                        return;
                     }
                 }
-                lineRenderer.Simplify(0.001f);
             }
             else
             {
@@ -144,15 +146,16 @@ public class PlanoScript : MonoBehaviour
 
             if(lineRenderer.positionCount == 0)
             {
-                if(meshCollider != null) Destroy(meshCollider);
+                if(polyCollider != null) Destroy(polyCollider);
             }
             else
             {
-                if (meshCollider == null) meshCollider = gameObject.AddComponent<MeshCollider>();
+                if (polyCollider == null) polyCollider = gameObject.AddComponent<PolygonCollider2D>();
 
                 Mesh tmp = new Mesh();
                 lineRenderer.BakeMesh(tmp,Camera.main,false);
-            
+                lineRenderer.Simplify(0.001f);
+
                 Vector3[] vertices = tmp.vertices;
                 Vector3 escala = new Vector3(1f/transform.localScale.x, 1f/transform.localScale.y, 1);
 
@@ -162,7 +165,8 @@ public class PlanoScript : MonoBehaviour
                 }
 
 
-                //apaga triangulos que saem do plano
+                //retira partes fora do plano
+                polyCollider.pathCount = 0;
                 List<int> triangles = new List<int>(tmp.triangles);
                 for (int i = 0; i < triangles.Count; i += 3)
                 {
@@ -176,18 +180,18 @@ public class PlanoScript : MonoBehaviour
                         }
                     }
                 }
-
                 if (triangles.Count == 0)
                 {
-                    Destroy(meshCollider);
+                    Destroy(polyCollider);
                 }
                 else
                 {
-                    tmp.vertices = vertices;
-                    tmp.triangles = triangles.ToArray();
-                    tmp.RecalculateBounds();
-
-                    meshCollider.sharedMesh = tmp;
+                    polyCollider.pathCount = triangles.Count;
+                    for (int i = 0; i < triangles.Count; i += 3)
+                    {
+                        Vector2[] v = { vertices[triangles[i]], vertices[triangles[i+1]], vertices[triangles[i+2]] };
+                        polyCollider.SetPath(i / 3, v);
+                    }
                 }
             }
         }
