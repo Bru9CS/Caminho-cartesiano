@@ -44,10 +44,16 @@ public class PlanoScript : MonoBehaviour
             transform.hasChanged = false;
             inputField.transform.localPosition = new Vector3(inputField.transform.localPosition.x, -transform.localScale.y/2-fieldOffset, inputField.transform.localPosition.z);
         }
+
+        if (((TextMeshProUGUI)inputField.placeholder).havePropertiesChanged)
+        {
+            OnValueChange(((TextMeshProUGUI)inputField.placeholder).text);
+        }
     }
 
     public void RefreshLabels()
     {
+        labelPool = GetExistingChildLabels();
         labelPool.RemoveAll(item => item == null);
 
         int activeCount = 0;
@@ -77,6 +83,19 @@ public class PlanoScript : MonoBehaviour
             if (labelPool[i] != null)
                 DestroyImmediate(labelPool[i].gameObject);
         }
+    }
+
+    private List<TextMeshPro> GetExistingChildLabels()
+    {
+        List<TextMeshPro> children = new List<TextMeshPro>();
+        foreach (Transform child in transform)
+        {
+            if (child.TryGetComponent<TextMeshPro>(out var tmp))
+            {
+                children.Add(tmp);
+            }
+        }
+        return children;
     }
 
     private void SetupLabel(ref int index, float value, Vector3 localPos, Vector3 invScale)
@@ -128,7 +147,7 @@ public class PlanoScript : MonoBehaviour
                 {
                     float x = -transform.localScale.x/2+i*transform.localScale.x/(totalPoints-1);
 
-                    if(ExpressionEvaluator.Evaluate<float>(func.Replace("x", x.ToString(CultureInfo.InvariantCulture)), out float result))
+                    if(ExpressionEvaluator.Evaluate<float>(func.Replace("x", "("+x.ToString(CultureInfo.InvariantCulture)+")"), out float result))
                     {
                         lineRenderer.SetPosition(i, new Vector3(x, result) + transform.position);
                     }
@@ -144,52 +163,75 @@ public class PlanoScript : MonoBehaviour
                 lineRenderer.positionCount = 0;
             }
 
-            if(lineRenderer.positionCount == 0)
+            //collider
+            polyCollider.pathCount = 0;
+            if (lineRenderer.positionCount != 0)
             {
-                if(polyCollider != null) Destroy(polyCollider);
-            }
-            else
-            {
-                if (polyCollider == null) polyCollider = gameObject.AddComponent<PolygonCollider2D>();
-
+                lineRenderer.Simplify(1f/graphPoints);
                 Mesh tmp = new Mesh();
-                lineRenderer.BakeMesh(tmp,Camera.main,false);
-                lineRenderer.Simplify(0.001f);
-
+                lineRenderer.BakeMesh(tmp, Camera.main, false);
                 Vector3[] vertices = tmp.vertices;
-                Vector3 escala = new Vector3(1f/transform.localScale.x, 1f/transform.localScale.y, 1);
+                Vector3 escala = new Vector3(1f / transform.localScale.x, 1f / transform.localScale.y, 1);
 
                 for (int i = 0; i < vertices.Length; i++)
                 {
                     vertices[i] = Vector3.Scale(vertices[i] - transform.position, escala);
                 }
 
-
-                //retira partes fora do plano
-                polyCollider.pathCount = 0;
                 List<int> triangles = new List<int>(tmp.triangles);
+                bool[] verticeProcessado = new bool[vertices.Length];
+                for (int i = triangles.Count - 3; i >= 0; i -= 3)
+                {
+                    int v0 = triangles[i];
+                    int v1 = triangles[i + 1];
+                    int v2 = triangles[i + 2];
+
+                    int todosFora = 0;
+                    if (Mathf.Abs(vertices[v0].y) > 0.5f + Mathf.Epsilon) todosFora += Math.Sign(vertices[v0].y);
+                    if (Mathf.Abs(vertices[v1].y) > 0.5f + Mathf.Epsilon) todosFora += Math.Sign(vertices[v1].y);
+                    if (Mathf.Abs(vertices[v2].y) > 0.5f + Mathf.Epsilon) todosFora += Math.Sign(vertices[v2].y);
+
+                    if (Mathf.Abs(todosFora) == 3)
+                    {
+                        triangles.RemoveRange(i, 3);
+                    }
+                }
                 for (int i = 0; i < triangles.Count; i += 3)
                 {
-                    for(int j = 0; j < 3; j++)
+                    for (int j = 0; j < 3; j++)
                     {
-                        if(Mathf.Abs(vertices[triangles[j + i]].y) > 0.5+Mathf.Epsilon)
+                        int indexAtual = triangles[i + j];
+
+                        if (!verticeProcessado[indexAtual] && Mathf.Abs(vertices[indexAtual].y) > 0.5f + Mathf.Epsilon)
                         {
-                            triangles.RemoveRange(i, 3);
-                            i -= 3;
-                            break;
+                            Vector3 atual = vertices[indexAtual];
+                            Vector3 alvo1 = vertices[triangles[i + ((j + 1) % 3)]];
+                            Vector3 alvo2 = vertices[triangles[i + ((j + 2) % 3)]];
+
+                            Vector3 alvo;
+                            // A correção da ladeira que aplicamos antes continua aqui
+                            if (atual.y > 0)
+                                alvo = (alvo1.y < alvo2.y) ? alvo1 : alvo2;
+                            else
+                                alvo = (alvo1.y > alvo2.y) ? alvo1 : alvo2;
+
+                            if (Mathf.Abs(alvo.y - atual.y) > 0.0001f)
+                            {
+                                float yDesejado = 0.5f * Mathf.Sign(atual.y);
+                                float t = (yDesejado - atual.y) / (alvo.y - atual.y);
+                                vertices[indexAtual] = Vector3.LerpUnclamped(atual, alvo, t);
+                            }
+
+                            verticeProcessado[indexAtual] = true;
                         }
                     }
                 }
-                if (triangles.Count == 0)
-                {
-                    Destroy(polyCollider);
-                }
-                else
+                if (triangles.Count != 0)
                 {
                     polyCollider.pathCount = triangles.Count;
                     for (int i = 0; i < triangles.Count; i += 3)
                     {
-                        Vector2[] v = { vertices[triangles[i]], vertices[triangles[i+1]], vertices[triangles[i+2]] };
+                        Vector2[] v = { vertices[triangles[i]], vertices[triangles[i + 1]], vertices[triangles[i + 2]] };
                         polyCollider.SetPath(i / 3, v);
                     }
                 }
