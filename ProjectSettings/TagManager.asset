@@ -3,7 +3,9 @@
 --- !u!78 &1
 TagManager:
   serializedVersion: 3
-  tags: []
+  tags:
+  - Direita
+  - Esquerda
   layers:
   - Default
   - TransparentFX
@@ -13,7 +15,7 @@ TagManager:
   - UI
   - 
   - Bola
-  - Funcoes
+  - Chao
   - 
   - 
   - 
@@ -41,6 +43,9 @@ TagManager:
   - name: Default
     uniqueID: 0
     locked: 0
+  - name: Background
+    uniqueID: 3847737605
+    locked: 0
   - name: PlanoCartesiano
     uniqueID: 1718844639
     locked: 0
@@ -49,6 +54,9 @@ TagManager:
     locked: 0
   - name: Funcao
     uniqueID: 2607894895
+    locked: 0
+  - name: Chao
+    uniqueID: 3949161417
     locked: 0
   m_RenderingLayers:
   - Default

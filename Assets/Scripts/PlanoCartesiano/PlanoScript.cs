@@ -5,6 +5,7 @@ using NUnit.Framework;
 using System.Globalization;
 using System;
 using System.Reflection.Metadata.Ecma335;
+using Unity.Tutorials.Editor;
 
 [ExecuteAlways]
 public class PlanoScript : MonoBehaviour
@@ -134,6 +135,12 @@ public class PlanoScript : MonoBehaviour
 
     public void OnValueChange(string func)
     {
+        if (func.IsNullOrEmpty()) //Call placeholder if empty
+        {
+            OnValueChange(((TextMeshProUGUI)inputField.placeholder).text);
+            return;
+        }
+
         func = func.Replace(" ", string.Empty).ToLower();
         if(func.StartsWith("y="))
         {

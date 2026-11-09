@@ -56,10 +56,15 @@ public class CameraDrag : MonoBehaviour
         if (Mouse.current.scroll.y.ReadValue() > 0 && cam.Lens.OrthographicSize>1) cam.Lens.OrthographicSize -= zoomIncrement;
         if (Mouse.current.scroll.y.ReadValue() < 0 && cam.Lens.OrthographicSize<maxZoom) cam.Lens.OrthographicSize += zoomIncrement;
 
-        if (Mouse.current.leftButton.wasPressedThisFrame)
+        /*if (Mouse.current.leftButton.wasPressedThisFrame)
         {
             go.Add(Instantiate(prefab, position:Camera.main.ScreenToWorldPoint(position:Mouse.current.position.ReadValue())-new Vector3(0,0,Camera.main.transform.position.z), Quaternion.identity));
+        }
 
+        if (Mouse.current.middleButton.wasPressedThisFrame)
+        {
+            go.Add(Instantiate(prefab, position: Camera.main.ScreenToWorldPoint(position: Mouse.current.position.ReadValue()) - new Vector3(0, 0, Camera.main.transform.position.z), Quaternion.identity));
+            go[go.Count-1].GetComponent<BolaScript>().Direction = -1;
         }
 
         foreach (GameObject o in go)
@@ -70,6 +75,6 @@ public class CameraDrag : MonoBehaviour
                 go.Remove(o);
                 break;
             }
-        }
+        }*/
     }
 }
