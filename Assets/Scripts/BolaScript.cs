@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 
 public class BolaScript : MonoBehaviour
@@ -43,17 +42,24 @@ public class BolaScript : MonoBehaviour
                         idx = i;
                     }
                 }
-                rb.AddForce(Vector2.Perpendicular(contacts[idx].normal * direction) * aceleracao);
-                if (contacts[idx].normal.y > 0) lastNormal = -contacts[idx].normal;
+                if (contacts[idx].normal.y > 0)
+                {
+                    rb.AddForce(Vector2.Perpendicular(contacts[idx].normal * direction) * aceleracao);
+                    lastNormal = -contacts[idx].normal;
+                }
             }
         }
         else
         {
-            RaycastHit2D hit = Physics2D.Raycast(transform.position, lastNormal, distanciaChao, chao);
-            if (hit)
+            if(lastNormal != Vector2.zero)
             {
-                rb.AddForce(-hit.normal * rb.linearVelocity.magnitude * aderencia);
+                RaycastHit2D hit = Physics2D.Raycast(transform.position, lastNormal, distanciaChao, chao);
+                if (hit)
+                {
+                    rb.AddForce(-hit.normal * rb.linearVelocity.magnitude * aderencia);
+                }
             }
+            lastNormal = Vector2.zero;
         }
         rb.linearVelocity = Vector2.ClampMagnitude(rb.linearVelocity, velocidadeMaxima);
     }
@@ -67,6 +73,10 @@ public class BolaScript : MonoBehaviour
         else if (collision.CompareTag("Esquerda"))
         {
             direction = 1;
+        }
+        else if (collision.CompareTag("Finish"))
+        {
+            FindAnyObjectByType<UIScript>().LevelPassed(true);
         }
     }
 }
